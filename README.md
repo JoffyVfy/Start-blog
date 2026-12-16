@@ -1,6 +1,6 @@
 # Start Blog（起点博客）
 
-基于 **Next.js 16 + Payload CMS 3 + PostgreSQL** 构建的现代化极简全栈个人博客与知识空间。
+基于 **Next.js 16 + Payload CMS 3 + PostgreSQL** 构建的现代化极简全栈个人博客与知识空间。借助antigravity、hydrogen模型和neon模型开发
 
 兼顾**极简阅读审美**、**前台丝滑写作**、**移动端原生体验**与**完整后台管理**，开箱即用。
 
