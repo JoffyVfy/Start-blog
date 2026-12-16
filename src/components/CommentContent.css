@@ -1,0 +1,47 @@
+.comment-body-rich {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: #1e2d2c;
+  overflow-wrap: anywhere;
+}
+
+.comment-paragraph {
+  margin: 0.4rem 0;
+  white-space: pre-wrap;
+}
+
+.comment-paragraph:first-child {
+  margin-top: 0;
+}
+
+.comment-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.comment-inline-code {
+  padding: 0.1rem 0.38rem;
+  border: 1px solid #cfe0da;
+  border-radius: 4px;
+  background: #edf4f1;
+  color: #0b4f41;
+  font-family: var(--blog-mono);
+  font-size: 0.86em;
+}
+
+.comment-code-block {
+  margin: 0.55rem 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--blog-border);
+  border-radius: 7px;
+  background: #0d161b;
+  color: #e6f3f1;
+  font-family: var(--blog-mono);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+
+.comment-underline {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}

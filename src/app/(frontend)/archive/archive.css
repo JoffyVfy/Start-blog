@@ -1,0 +1,125 @@
+.archive-layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.65fr) minmax(0, 2fr);
+  align-items: start;
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+
+.archive-index {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1rem;
+  border: 1px solid var(--blog-border);
+  border-radius: 9px;
+  background: var(--blog-panel);
+}
+
+.archive-index p {
+  margin: 0 0 0.5rem;
+  color: var(--blog-muted);
+  font-size: 0.875rem;
+}
+
+.archive-index ul,
+.archive-month ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.archive-index a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.4rem;
+  border-radius: 4px;
+  color: var(--blog-text);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.archive-index a:hover {
+  background: var(--blog-panel-hover);
+  color: var(--blog-accent);
+}
+
+.archive-month-count {
+  color: var(--blog-muted);
+  white-space: nowrap;
+}
+
+.archive-year + .archive-year {
+  margin-top: 2.5rem;
+}
+
+.archive-year h2 {
+  margin: 0 0 1rem;
+  color: var(--blog-accent);
+  font: 650 1.6rem/1.3 var(--blog-mono);
+}
+
+.archive-month + .archive-month {
+  margin-top: 1.5rem;
+}
+
+.archive-month h3 {
+  margin: 0 0 0.55rem;
+  color: var(--blog-muted);
+  font-size: 0.95rem;
+  scroll-margin-top: 1.25rem;
+}
+
+.archive-month li {
+  border-top: 1px solid var(--blog-border);
+}
+
+.archive-month li:last-child {
+  border-bottom: 1px solid var(--blog-border);
+}
+
+.archive-entry {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 0.5rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.archive-entry:hover {
+  background: var(--blog-panel);
+}
+
+.archive-entry time {
+  color: var(--blog-muted);
+  font: 0.78rem var(--blog-mono);
+}
+
+.archive-arrow {
+  color: var(--blog-accent);
+}
+
+.archive-private-tag {
+  margin-right: 0.45rem;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--blog-accent-border);
+  border-radius: 4px;
+  background: var(--blog-accent-soft);
+  color: var(--blog-accent);
+  font: 600 0.72rem var(--blog-mono);
+}
+
+@media (max-width: 43rem) {
+  .archive-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .archive-index {
+    position: static;
+    max-height: 13rem;
+  }
+}

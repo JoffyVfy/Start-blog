@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js build output
+.next/
+out/
+
+# Local env & secrets
+.env
+.env.*
+!.env.example
+
+# Uploaded user media & database dumps
+media/
+*.sql
+*.tar.gz
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

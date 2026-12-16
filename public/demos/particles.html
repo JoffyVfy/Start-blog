@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>粒子引力网络 · 独立演示</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --ink: #1b2430;
+        --muted: #5c6b7a;
+        --line: #d9e1e8;
+        --accent: #0f766e;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      }
+
+      #canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+
+      .hud {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        z-index: 10;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.88);
+        backdrop-filter: blur(8px);
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+        font-size: 13px;
+      }
+
+      .hud a,
+      .hud button {
+        appearance: none;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #ffffff;
+        color: var(--ink);
+        padding: 5px 12px;
+        font: inherit;
+        text-decoration: none;
+        cursor: pointer;
+        transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      }
+
+      .hud a:hover,
+      .hud button:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      .hud button[aria-pressed='true'] {
+        border-color: var(--accent);
+        background: #f0fdfa;
+        color: var(--accent);
+      }
+
+      .hud-status {
+        min-width: 7ch;
+        padding: 0 6px;
+        color: var(--muted);
+        font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hint {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        padding: 6px 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.88);
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+
+      @media (max-width: 520px) {
+        .hud {
+          top: 10px;
+          left: 10px;
+          right: 10px;
+          border-radius: 14px;
+        }
+
+        .hint {
+          bottom: 10px;
+          font-size: 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="canvas" aria-label="白底粒子连线与鼠标引力环绕演示"></canvas>
+
+    <div class="hud" role="toolbar" aria-label="演示控制栏">
+      <a href="/">← 返回博客</a>
+      <button type="button" id="toggleMotion" aria-pressed="false">暂停动效</button>
+      <button type="button" id="resetDots">重置分布</button>
+      <span class="hud-status" id="statusText">环绕: 0</span>
+    </div>
+
+    <div class="hint">移动鼠标吸引附近的点：点之间无引力仅靠近连线，靠近后自然聚成环绕蛛网</div>
+
+    <script>
+      ;(() => {
+        const canvas = document.getElementById('canvas')
+        const ctx = canvas.getContext('2d')
+        const toggleBtn = document.getElementById('toggleMotion')
+        const resetBtn = document.getElementById('resetDots')
+        const statusText = document.getElementById('statusText')
+
+        const POINT_LINK_DIST = 86
+        const POINT_LINK_SQ = POINT_LINK_DIST * POINT_LINK_DIST
+        const MOUSE_RADIUS = 150
+        const MOUSE_RADIUS_SQ = MOUSE_RADIUS * MOUSE_RADIUS
+        // 内圈半径平方：进入内圈后停止拉扯，点靠自身速度穿行，走到外圈再被拉回，自然聚成“呼吸感圆环”
+        const MOUSE_INNER_SQ = MOUSE_RADIUS_SQ * 0.46
+
+        let width = 0
+        let height = 0
+        let dpr = 1
+        let particles = []
+        let paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        let rafId = 0
+        let lastTime = 0
+
+        const mouse = { x: 0, y: 0, active: false }
+
+        function syncToggleUI() {
+          toggleBtn.textContent = paused ? '继续动效' : '暂停动效'
+          toggleBtn.setAttribute('aria-pressed', String(paused))
+        }
+
+        function createParticle() {
+          return {
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() * 2 - 1) * 1.25,
+            vy: (Math.random() * 2 - 1) * 1.25,
+            captured: false,
+          }
+        }
+
+        function initParticles() {
+          const targetCount = Math.min(145, Math.max(75, Math.floor((width * height) / 9200)))
+          particles = Array.from({ length: targetCount }, createParticle)
+        }
+
+        function resize() {
+          dpr = Math.min(window.devicePixelRatio || 1, 2)
+          width = window.innerWidth
+          height = window.innerHeight
+          canvas.width = Math.floor(width * dpr)
+          canvas.height = Math.floor(height * dpr)
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+          if (particles.length === 0) {
+            initParticles()
+          } else {
+            for (const p of particles) {
+              p.x = Math.min(Math.max(p.x, 0), width)
+              p.y = Math.min(Math.max(p.y, 0), height)
+            }
+          }
+        }
+
+        function step(dt) {
+          let capturedCount = 0
+
+          for (const p of particles) {
+            p.x += p.vx * dt
+            p.y += p.vy * dt
+
+            if (p.x <= 0) {
+              p.x = 0
+              p.vx = Math.abs(p.vx)
+            } else if (p.x >= width) {
+              p.x = width
+              p.vx = -Math.abs(p.vx)
+            }
+
+            if (p.y <= 0) {
+              p.y = 0
+              p.vy = Math.abs(p.vy)
+            } else if (p.y >= height) {
+              p.y = height
+              p.vy = -Math.abs(p.vy)
+            }
+
+            p.captured = false
+            if (mouse.active) {
+              const dx = p.x - mouse.x
+              const dy = p.y - mouse.y
+              const distSq = dx * dx + dy * dy
+              if (distSq < MOUSE_RADIUS_SQ) {
+                p.captured = true
+                capturedCount += 1
+                // 只在外环区域轻拽位置，不改点本身的随机速度向量
+                if (distSq >= MOUSE_INNER_SQ) {
+                  const pull = Math.min(0.09, 0.035 * dt)
+                  p.x -= dx * pull
+                  p.y -= dy * pull
+                }
+              }
+            }
+          }
+
+          statusText.textContent = `环绕: ${capturedCount}`
+        }
+
+        function draw() {
+          ctx.fillStyle = '#ffffff'
+          ctx.fillRect(0, 0, width, height)
+
+          // 极细轻盈的蛛网连线：点与点之间
+          for (let i = 0; i < particles.length; i += 1) {
+            const a = particles[i]
+            for (let j = i + 1; j < particles.length; j += 1) {
+              const b = particles[j]
+              const dx = a.x - b.x
+              const dy = a.y - b.y
+              const distSq = dx * dx + dy * dy
+              if (distSq < POINT_LINK_SQ) {
+                const ratio = (POINT_LINK_SQ - distSq) / POINT_LINK_SQ
+                ctx.lineWidth = Math.max(0.25, ratio * 0.65)
+                ctx.strokeStyle = `rgba(30, 41, 59, ${(ratio * 0.45).toFixed(3)})`
+                ctx.beginPath()
+                ctx.moveTo(a.x, a.y)
+                ctx.lineTo(b.x, b.y)
+                ctx.stroke()
+              }
+            }
+
+            // 鼠标与附近点的连线
+            if (mouse.active) {
+              const mdx = a.x - mouse.x
+              const mdy = a.y - mouse.y
+              const mDistSq = mdx * mdx + mdy * mdy
+              if (mDistSq < MOUSE_RADIUS_SQ) {
+                const ratio = (MOUSE_RADIUS_SQ - mDistSq) / MOUSE_RADIUS_SQ
+                ctx.lineWidth = Math.max(0.3, ratio * 0.8)
+                ctx.strokeStyle = `rgba(25, 45, 62, ${(ratio * 0.55).toFixed(3)})`
+                ctx.beginPath()
+                ctx.moveTo(a.x, a.y)
+                ctx.lineTo(mouse.x, mouse.y)
+                ctx.stroke()
+              }
+            }
+          }
+
+          // 微弱细小的顶点，融进蛛网连线中不抢眼
+          for (const p of particles) {
+            ctx.fillStyle = p.captured ? 'rgba(25, 40, 58, 0.48)' : 'rgba(30, 41, 59, 0.32)'
+            ctx.beginPath()
+            ctx.arc(p.x, p.y, 0.7, 0, Math.PI * 2)
+            ctx.fill()
+          }
+        }
+
+        function tick(now) {
+          if (paused) {
+            rafId = 0
+            return
+          }
+          const dt = lastTime ? Math.min(2.5, (now - lastTime) / 16.6667) : 1
+          lastTime = now
+          step(dt)
+          draw()
+          rafId = requestAnimationFrame(tick)
+        }
+
+        function startLoop() {
+          if (!paused && !rafId) {
+            lastTime = 0
+            rafId = requestAnimationFrame(tick)
+          }
+        }
+
+        toggleBtn.addEventListener('click', () => {
+          paused = !paused
+          syncToggleUI()
+          if (paused) {
+            if (rafId) {
+              cancelAnimationFrame(rafId)
+              rafId = 0
+            }
+          } else {
+            startLoop()
+          }
+        })
+
+        resetBtn.addEventListener('click', () => {
+          initParticles()
+          statusText.textContent = '环绕: 0'
+          draw()
+        })
+
+        window.addEventListener('resize', () => {
+          resize()
+          draw()
+        })
+
+        window.addEventListener('pointermove', (event) => {
+          mouse.x = event.clientX
+          mouse.y = event.clientY
+          mouse.active = true
+        })
+
+        window.addEventListener('pointerdown', (event) => {
+          mouse.x = event.clientX
+          mouse.y = event.clientY
+          mouse.active = true
+        })
+
+        document.documentElement.addEventListener('mouseleave', () => {
+          mouse.active = false
+        })
+
+        window.addEventListener('blur', () => {
+          mouse.active = false
+        })
+
+        window.addEventListener('pointercancel', () => {
+          mouse.active = false
+        })
+
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            lastTime = 0
+          }
+        })
+
+        syncToggleUI()
+        resize()
+        draw()
+        startLoop()
+      })()
+    </script>
+  </body>
+</html>

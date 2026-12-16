@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <style>
+    /* 浅色背景（默认）：黑色系 */
+    .tl  { fill: #111827; }
+    .tr  { fill: #4b5563; }
+    .bl  { fill: #4b5563; }
+    .br  { fill: #9ca3af; }
+    .bar { fill: #111827; }
+
+    /* 深色背景：白色系（底条纯白） */
+    @media (prefers-color-scheme: dark) {
+      .tl  { fill: #ffffff; }
+      .tr  { fill: #cbd5e1; }
+      .bl  { fill: #cbd5e1; }
+      .br  { fill: #64748b; }
+      .bar { fill: #ffffff; }
+    }
+  </style>
+  <path class="tl"  d="M30.6 1.2 L8.5 33 L27.2 33 A4.8 4.8 0 0 1 30.6 28.4 Z"/>
+  <path class="tr"  d="M33.4 1.2 L55.5 33 L36.8 33 A4.8 4.8 0 0 0 33.4 28.4 Z"/>
+  <path class="bl"  d="M8.5 33 L18 54.5 L30.6 54.5 L30.6 37.6 A4.8 4.8 0 0 1 27.2 33 Z"/>
+  <path class="br"  d="M55.5 33 L46 54.5 L33.4 54.5 L33.4 37.6 A4.8 4.8 0 0 0 36.8 33 Z"/>
+  <rect class="bar" x="18" y="58" width="28" height="4.8" rx="2.4"/>
+</svg>

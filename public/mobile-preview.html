@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>起点博客 · 手机端适配模拟器</title>
+    <style>
+      :root {
+        --bg: #0f1419;
+        --panel: #171e26;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #eef2f6;
+        --muted: #8b98a5;
+        --accent: #38bdf8;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at 20% 0%, #172536 0%, var(--bg) 55%);
+        color: var(--text);
+        font-family: system-ui, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.65rem 1rem;
+        padding: 0.75rem 1.25rem;
+        border-bottom: 1px solid var(--border);
+        background: rgba(15, 20, 25, 0.86);
+        backdrop-filter: blur(14px);
+      }
+
+      .toolbar-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+      }
+
+      .toolbar-title {
+        font-size: 0.9rem;
+        font-weight: 700;
+        margin-right: 0.45rem;
+        color: var(--text);
+      }
+
+      .pill-btn {
+        padding: 0.34rem 0.72rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--panel);
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.78rem;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .pill-btn:hover {
+        border-color: rgba(255, 255, 255, 0.25);
+        color: var(--text);
+      }
+
+      .pill-btn.is-active {
+        border-color: rgba(56, 189, 248, 0.48);
+        background: rgba(56, 189, 248, 0.16);
+        color: #7dd3fc;
+      }
+
+      .url-bar {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.2rem 0.25rem 0.2rem 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--panel);
+      }
+
+      .url-bar input {
+        width: 170px;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font: 500 0.78rem/1 ui-monospace, Consolas, monospace;
+        outline: none;
+      }
+
+      .stage {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        padding: 1.5rem 1rem 2.5rem;
+        gap: 0.9rem;
+      }
+
+      .device-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 0.78rem;
+        color: var(--muted);
+        font-family: ui-monospace, Consolas, monospace;
+      }
+
+      .phone-scale-wrap {
+        transform-origin: top center;
+        transition: transform 0.22s ease;
+      }
+
+      .phone-bezel {
+        position: relative;
+        padding: 14px;
+        border-radius: 48px;
+        background: linear-gradient(145deg, #2b323b 0%, #12161c 100%);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.22),
+          0 28px 80px rgba(0, 0, 0, 0.65);
+      }
+
+      .phone-screen {
+        position: relative;
+        border-radius: 36px;
+        overflow: hidden;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .phone-statusbar {
+        height: 36px;
+        padding: 0 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #111317;
+        color: #f4f6f8;
+        font-size: 12px;
+        font-weight: 600;
+        flex-shrink: 0;
+        user-select: none;
+      }
+
+      .dynamic-island {
+        width: 96px;
+        height: 22px;
+        border-radius: 999px;
+        background: #000000;
+      }
+
+      .phone-iframe {
+        width: 100%;
+        flex: 1;
+        border: none;
+        background: #ffffff;
+      }
+
+      .phone-home-bar {
+        height: 20px;
+        display: grid;
+        place-items: center;
+        background: #111317;
+        flex-shrink: 0;
+      }
+
+      .phone-home-bar i {
+        display: block;
+        width: 118px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.42);
+      }
+    </style>
+  </head>
+  <body>
+    <header class="toolbar">
+      <div class="toolbar-group">
+        <span class="toolbar-title">📱 手机适配模拟器</span>
+        <button type="button" class="pill-btn is-active" data-device="390x844">
+          iPhone 15 Pro (390×844)
+        </button>
+        <button type="button" class="pill-btn" data-device="375x667">
+          iPhone SE (375×667)
+        </button>
+        <button type="button" class="pill-btn" data-device="412x915">
+          Android (412×915)
+        </button>
+        <button type="button" class="pill-btn" id="rotateBtn">横屏切换</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button type="button" class="pill-btn is-active" data-route="/">首页</button>
+        <button type="button" class="pill-btn" data-route="/write">写作</button>
+        <button type="button" class="pill-btn" data-route="/tasks">便签</button>
+        <button type="button" class="pill-btn" data-route="/ai">AI 助手</button>
+        <button type="button" class="pill-btn" data-route="/archive">归档</button>
+        <button type="button" class="pill-btn" data-route="/account">个人中心</button>
+        <button type="button" class="pill-btn" data-route="/login">登录</button>
+        <button type="button" class="pill-btn" data-route="/welcome">欢迎页</button>
+      </div>
+
+      <div class="toolbar-group">
+        <div class="url-bar">
+          <input id="pathInput" type="text" value="/" aria-label="测试路径" />
+          <button type="button" class="pill-btn" id="goBtn">跳转</button>
+        </div>
+        <button type="button" class="pill-btn" id="reloadBtn">刷新</button>
+        <button type="button" class="pill-btn" data-scale="0.82">82%</button>
+        <button type="button" class="pill-btn is-active" data-scale="1">100%</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div class="device-meta">
+        <span id="metaSize">视口：390 × 844 px</span>
+        <span>·</span>
+        <span id="metaRoute">路径：/</span>
+      </div>
+
+      <div id="scaleWrap" class="phone-scale-wrap">
+        <div class="phone-bezel">
+          <div id="phoneScreen" class="phone-screen" style="width: 390px; height: 844px">
+            <div class="phone-statusbar">
+              <span id="clockText">16:25</span>
+              <span class="dynamic-island" aria-hidden="true"></span>
+              <span>5G · 100%</span>
+            </div>
+            <iframe
+              id="phoneFrame"
+              class="phone-iframe"
+              src="/"
+              allow="clipboard-write; clipboard-read"
+              title="起点博客手机端预览"
+            ></iframe>
+            <div class="phone-home-bar" aria-hidden="true"><i></i></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      const screenEl = document.getElementById('phoneScreen')
+      const frameEl = document.getElementById('phoneFrame')
+      const scaleWrap = document.getElementById('scaleWrap')
+      const pathInput = document.getElementById('pathInput')
+      const metaSize = document.getElementById('metaSize')
+      const metaRoute = document.getElementById('metaRoute')
+      const clockText = document.getElementById('clockText')
+
+      let width = 390
+      let height = 844
+      let landscape = false
+      let currentRoute = '/'
+
+      function updateClock() {
+        const now = new Date()
+        clockText.textContent = now.toTimeString().slice(0, 5)
+      }
+      updateClock()
+      setInterval(updateClock, 30000)
+
+      function applySize() {
+        const w = landscape ? height : width
+        const h = landscape ? width : height
+        screenEl.style.width = w + 'px'
+        screenEl.style.height = h + 'px'
+        metaSize.textContent = `视口：${w} × ${h} px${landscape ? '（横屏）' : ''}`
+      }
+
+      function navigate(route) {
+        const clean = route.startsWith('/') ? route : '/' + route
+        currentRoute = clean
+        pathInput.value = clean
+        metaRoute.textContent = `路径：${clean}`
+        frameEl.src = clean
+        document.querySelectorAll('[data-route]').forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.route === clean)
+        })
+      }
+
+      document.querySelectorAll('[data-device]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const [w, h] = btn.dataset.device.split('x').map(Number)
+          width = w
+          height = h
+          landscape = false
+          document.querySelectorAll('[data-device]').forEach((b) =>
+            b.classList.toggle('is-active', b === btn),
+          )
+          document.getElementById('rotateBtn').classList.remove('is-active')
+          applySize()
+        })
+      })
+
+      document.getElementById('rotateBtn').addEventListener('click', (e) => {
+        landscape = !landscape
+        e.currentTarget.classList.toggle('is-active', landscape)
+        applySize()
+      })
+
+      document.querySelectorAll('[data-route]').forEach((btn) => {
+        btn.addEventListener('click', () => navigate(btn.dataset.route))
+      })
+
+      document.getElementById('goBtn').addEventListener('click', () => navigate(pathInput.value))
+      pathInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') navigate(pathInput.value)
+      })
+      document.getElementById('reloadBtn').addEventListener('click', () => {
+        frameEl.src = currentRoute
+      })
+
+      document.querySelectorAll('[data-scale]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const s = Number(btn.dataset.scale)
+          scaleWrap.style.transform = `scale(${s})`
+          document.querySelectorAll('[data-scale]').forEach((b) =>
+            b.classList.toggle('is-active', b === btn),
+          )
+        })
+      })
+    </script>
+  </body>
+</html>

@@ -1,0 +1,61 @@
+.home-page {
+  padding-block: clamp(1rem, 3vw, 2rem) 4rem;
+}
+
+.home-title {
+  margin: 0.75rem 0 1rem;
+  font-size: clamp(2.55rem, 6.5vw, 5.25rem);
+  font-weight: 800;
+  line-height: 1.13;
+  letter-spacing: -0.045em;
+}
+
+.home-title span {
+  color: var(--blog-accent);
+}
+
+.home-summary {
+  max-width: 28rem;
+  margin: 0 0 1.5rem;
+  color: var(--blog-muted);
+  line-height: 1.75;
+}
+
+.home-posts {
+  margin-top: clamp(1.75rem, 5vw, 3.5rem);
+  scroll-margin-top: 1rem;
+}
+
+.home-pinned {
+  margin-top: clamp(1.75rem, 5vw, 3.25rem);
+}
+
+.home-posts-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--blog-border);
+}
+
+.home-posts-heading h2 {
+  margin: 0.2rem 0 0;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.25;
+}
+
+.home-categories {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.home-categories > span {
+  margin-right: 0.25rem;
+  color: var(--blog-muted);
+  font-size: 0.875rem;
+}

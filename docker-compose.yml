@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: start-blog-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: blog
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_password}
+      POSTGRES_DB: blog
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - start_blog_pgdata:/var/lib/postgresql/data
+
+volumes:
+  start_blog_pgdata:

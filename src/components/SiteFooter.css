@@ -1,0 +1,177 @@
+.site-footer {
+  margin-top: clamp(2rem, 6vw, 4rem);
+  border-top: 1px solid var(--blog-border);
+  background: var(--blog-panel);
+}
+
+.site-footer-inner,
+.site-footer-bottom {
+  width: min(var(--blog-width), calc(100% - 2 * var(--blog-gutter)));
+  margin-inline: auto;
+}
+
+.site-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.25rem 2rem;
+  padding-block: clamp(1.5rem, 4vw, 2.25rem);
+}
+
+.site-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.site-footer-brand strong {
+  display: block;
+  font-size: 1rem;
+}
+
+.site-footer-tagline {
+  margin: 0.2rem 0 0;
+  color: var(--blog-muted);
+  font-size: 0.85rem;
+}
+
+.site-footer-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.35rem;
+}
+
+.site-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  align-items: center;
+}
+
+.site-footer-link {
+  color: var(--blog-muted);
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.site-footer-link:hover {
+  color: var(--blog-text);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.site-footer-socials {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.site-social-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--blog-border);
+  border-radius: 10px;
+  background: var(--blog-bg);
+  color: var(--blog-muted);
+  text-decoration: none;
+  transition:
+    transform 0.16s cubic-bezier(0.25, 1, 0.5, 1),
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.site-social-icon:hover {
+  color: var(--blog-text);
+  border-color: color-mix(in srgb, var(--blog-text) 20%, transparent);
+  background: var(--blog-panel-hover);
+  transform: translateY(-1px);
+}
+
+.site-social-icon--rss:hover {
+  color: #f97316;
+  border-color: rgba(249, 115, 22, 0.35);
+  background: rgba(249, 115, 22, 0.08);
+}
+
+.site-footer-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  padding-block: 1rem 1.5rem;
+  border-top: 1px solid var(--blog-border);
+  color: var(--blog-muted);
+  font-size: 0.82rem;
+}
+
+.site-footer-note {
+  color: var(--blog-muted);
+  opacity: 0.85;
+}
+
+.site-footer-beian {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.1rem;
+}
+
+.site-footer-beian-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  color: var(--blog-muted);
+  font-size: 0.8rem;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.site-footer-beian-link:hover {
+  color: var(--blog-text);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.site-footer-police-icon {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .site-footer-bottom {
+    padding-bottom: 5.5rem;
+    gap: 0.55rem;
+  }
+}
+
+
+/* 页脚自定义双刃 + 启明星 SVG：浅色用黑色系，深色用白色系 */
+.footer-brand-top {
+  fill: #0f172a;
+}
+.footer-brand-bot {
+  fill: #475569;
+}
+.footer-brand-star {
+  fill: #2563eb;
+}
+
+html[data-color-mode='dark'] .footer-brand-top {
+  fill: #ffffff;
+}
+html[data-color-mode='dark'] .footer-brand-bot {
+  fill: #94a3b8;
+}
+html[data-color-mode='dark'] .footer-brand-star {
+  fill: #3b82f6;
+}

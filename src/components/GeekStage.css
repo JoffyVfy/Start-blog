@@ -1,0 +1,216 @@
+.geek-stage {
+  --grid-unit: 2.25rem;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--blog-border);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 90% 15%, var(--blog-stage-glow), transparent 58%),
+    var(--blog-stage-bg);
+}
+
+.geek-stage-grid,
+.geek-stage-sweep {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.geek-stage-grid {
+  inset: calc(-1 * var(--grid-unit));
+  background-image:
+    linear-gradient(var(--blog-stage-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--blog-stage-grid) 1px, transparent 1px);
+  background-size: var(--grid-unit) var(--grid-unit);
+  mask-image: linear-gradient(105deg, transparent 8%, #000 67%);
+  animation: geek-grid-drift 14s linear infinite;
+}
+
+.geek-stage-sweep {
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 40%,
+    transparent 48%,
+    var(--blog-stage-sweep) 50%,
+    transparent 50.35%
+  );
+  animation: geek-sweep 9s ease-in-out infinite alternate;
+}
+
+.geek-stage-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.75rem, 5vw, 4.5rem);
+  padding: clamp(1.25rem, 5vw, 4.25rem);
+  padding-bottom: clamp(1.125rem, 3vw, 2.5rem);
+}
+
+.geek-stage-inner-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.geek-terminal {
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid var(--blog-terminal-border);
+  border-radius: 10px;
+  background: var(--blog-terminal-bg);
+  box-shadow: 0 18px 50px #0005;
+  font-family: var(--blog-mono);
+}
+
+.geek-terminal-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.625rem 0.85rem;
+  border-bottom: 1px solid var(--blog-border);
+  background: var(--blog-terminal-bar);
+  color: var(--blog-muted);
+  font-size: 0.75rem;
+}
+
+.geek-terminal-lights {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.35rem;
+}
+
+.geek-terminal-lights i {
+  width: 0.46rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f0818d;
+}
+
+.geek-terminal-lights i:nth-child(2) {
+  background: #ecc17a;
+}
+
+.geek-terminal-lights i:nth-child(3) {
+  background: var(--blog-accent);
+}
+
+.geek-terminal-body {
+  display: grid;
+  gap: 0.5rem;
+  padding: clamp(0.9rem, 3vw, 1.45rem);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.geek-terminal-body p {
+  margin: 0;
+}
+
+.terminal-command {
+  color: var(--blog-text);
+}
+
+.terminal-command span,
+.terminal-entry span {
+  color: var(--blog-accent);
+}
+
+.terminal-entry {
+  color: var(--blog-muted);
+}
+
+.terminal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  margin-inline: -0.35rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 5px;
+  text-decoration: none;
+  transition:
+    color 0.15s ease,
+    background 0.15s ease;
+}
+
+.terminal-link:hover,
+.terminal-link:focus-visible {
+  color: var(--blog-accent);
+  background: var(--blog-accent-soft);
+}
+
+.geek-terminal-body .terminal-last {
+  margin-top: 0.45rem;
+}
+
+.terminal-caret {
+  display: inline-block;
+  width: 0.52rem;
+  height: 0.96rem;
+  vertical-align: -0.12em;
+  background: var(--blog-accent);
+  animation: geek-caret 1.5s ease-in-out infinite alternate;
+}
+
+.geek-motion-control {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  margin: 0 1rem 0.75rem auto;
+  padding: 0.25rem;
+  border-radius: 4px;
+  color: var(--blog-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.geek-motion-control input {
+  margin: 0;
+  accent-color: var(--blog-accent);
+  cursor: inherit;
+}
+
+.geek-stage:has(.geek-motion-control input:checked)
+  :is(.geek-stage-grid, .geek-stage-sweep, .terminal-caret) {
+  animation-play-state: paused;
+}
+
+@keyframes geek-grid-drift {
+  to {
+    transform: translate(var(--grid-unit), var(--grid-unit));
+  }
+}
+
+@keyframes geek-sweep {
+  from {
+    transform: translateY(-52%);
+  }
+  to {
+    transform: translateY(52%);
+  }
+}
+
+@keyframes geek-caret {
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 48rem) {
+  .geek-stage-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .geek-stage-grid,
+  .terminal-caret {
+    animation: none;
+  }
+
+  .geek-stage-sweep,
+  .geek-motion-control {
+    display: none;
+  }
+}

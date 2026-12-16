@@ -1,0 +1,97 @@
+.blog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr));
+  gap: 1.25rem;
+}
+
+.blog-flat-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.blog-flat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 0.75rem;
+  margin-inline: -0.75rem;
+  border-bottom: 1px solid var(--blog-border);
+  border-radius: 10px;
+  text-decoration: none;
+  transition: background-color 0.14s ease;
+}
+
+.blog-flat-item:hover {
+  background: var(--blog-panel-hover);
+}
+
+.blog-flat-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font: 500 0.78rem/1.3 var(--blog-mono);
+  color: var(--blog-muted);
+}
+
+.blog-flat-cat {
+  color: var(--blog-accent);
+}
+
+.blog-flat-title {
+  margin: 0;
+  color: var(--blog-text);
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.blog-flat-item:hover .blog-flat-title {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.blog-flat-excerpt {
+  margin: 0;
+  color: var(--blog-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.85rem;
+  margin-top: 2rem;
+}
+
+.pager-btn {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--blog-border);
+  border-radius: 6px;
+  background: var(--blog-panel);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+
+.pager a:hover {
+  border-color: var(--blog-accent);
+  color: var(--blog-accent);
+}
+
+.pager-off {
+  border-style: dashed;
+  color: var(--blog-muted);
+  background: transparent;
+}
+
+.pager-info {
+  color: var(--blog-muted);
+  font: 0.82rem var(--blog-mono);
+}

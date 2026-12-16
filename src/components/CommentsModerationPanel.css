@@ -1,0 +1,224 @@
+.cm-panel {
+  margin: 0 0 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 6px;
+  background: var(--theme-elevation-50);
+  color: var(--theme-text);
+}
+
+.cm-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.cm-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.cm-subtitle {
+  margin: 4px 0 0;
+  color: var(--theme-elevation-650);
+  font-size: 13px;
+}
+
+.cm-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.cm-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cm-search {
+  min-width: 210px;
+  padding: 6px 10px;
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: 4px;
+  background: var(--theme-input-bg, var(--theme-bg));
+  color: var(--theme-text);
+  font-size: 13px;
+}
+
+.cm-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: 4px;
+  background: var(--theme-elevation-100);
+  color: var(--theme-text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cm-btn:hover:not(:disabled) {
+  border-color: var(--theme-elevation-450);
+  background: var(--theme-elevation-150);
+}
+
+.cm-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cm-btn-primary {
+  border-color: var(--theme-success-500, #237a57);
+  background: var(--theme-success-500, #237a57);
+  color: #ffffff;
+}
+
+.cm-btn-primary:hover:not(:disabled) {
+  border-color: var(--theme-success-600, #1b6044);
+  background: var(--theme-success-600, #1b6044);
+}
+
+.cm-btn-active {
+  border-color: var(--theme-success-500, #237a57);
+  background: var(--theme-success-100, #e6f4ee);
+  color: var(--theme-success-700, #15533a);
+}
+
+.cm-btn-small {
+  padding: 4px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cm-btn-promote {
+  border-color: var(--theme-success-400, #2c8f67);
+  color: var(--theme-success-600, #1b6044);
+}
+
+.cm-feedback {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.cm-feedback-ok {
+  border: 1px solid var(--theme-success-400, #2c8f67);
+  background: var(--theme-success-50, #edf7f2);
+  color: var(--theme-success-700, #15533a);
+}
+
+.cm-feedback-err {
+  border: 1px solid var(--theme-error-400, #c84b59);
+  background: var(--theme-error-50, #fdf0f2);
+  color: var(--theme-error-700, #8b2030);
+}
+
+.cm-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.cm-box {
+  padding: 12px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 5px;
+  background: var(--theme-bg);
+}
+
+.cm-box-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--theme-elevation-150);
+  font-size: 13px;
+}
+
+.cm-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.cm-dot-trusted {
+  background: var(--theme-success-500, #237a57);
+}
+
+.cm-dot-normal {
+  background: var(--theme-warning-500, #c4841d);
+}
+
+.cm-empty {
+  margin: 8px 0 0;
+  color: var(--theme-elevation-500);
+  font-size: 13px;
+}
+
+.cm-list {
+  display: grid;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cm-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 4px;
+  background: var(--theme-elevation-50);
+}
+
+.cm-user-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cm-user-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cm-user-email {
+  color: var(--theme-elevation-550);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cm-pending-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--theme-warning-100, #fff4d9);
+  color: var(--theme-warning-700, #8a5b00);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .cm-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
