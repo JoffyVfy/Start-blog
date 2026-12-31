@@ -12,6 +12,7 @@ import {
   disablePrivateModeAction,
   enablePrivateModeAction,
   enablePrivateModeNoPasswordAction,
+  toggleOpenNewUserAccessAction,
   updateProfileAction,
 } from './actions'
 
@@ -21,6 +22,7 @@ type Props = {
   initialName: string
   privateUnlocked: boolean
   hasPrivatePassword: boolean
+  openNewUserAccess: boolean
   isSuperAdmin: boolean
 }
 
@@ -28,12 +30,19 @@ export function AccountControls({
   initialName,
   privateUnlocked,
   hasPrivatePassword,
+  openNewUserAccess,
   isSuperAdmin,
 }: Props) {
   const router = useRouter()
   const [openModal, setOpenModal] = useState<ModalKind>(null)
   const [nameInput, setNameInput] = useState(initialName)
   const [closingPending, startDisableTransition] = useTransition()
+  const [accessPending, startAccessTransition] = useTransition()
+  const [openAccess, setOpenAccess] = useState(openNewUserAccess)
+
+  useEffect(() => {
+    setOpenAccess(openNewUserAccess)
+  }, [openNewUserAccess])
 
   const [nameState, nameFormAction, isNamePending] = useActionState<ActionFeedback, FormData>(
     async (prev, formData) => {
@@ -158,6 +167,40 @@ export function AccountControls({
           <Link href="/?visibility=private" className="account-mini-link">
             查看私密文章 ↗
           </Link>
+        )}
+
+        {isSuperAdmin && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={openAccess}
+            className={openAccess ? 'account-private-switch is-on' : 'account-private-switch'}
+            disabled={accessPending}
+            onClick={() => {
+              const next = !openAccess
+              setOpenAccess(next)
+              startAccessTransition(async () => {
+                const res = await toggleOpenNewUserAccessAction(next)
+                if (res.error) {
+                  setOpenAccess(!next)
+                }
+                router.refresh()
+              })
+            }}
+            title={
+              openAccess
+                ? '已开启：新注册用户可直接发文与免审评论（点击关闭）'
+                : '点击一键开启：允许新注册用户直接发文与免审评论'
+            }
+          >
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-thumb" />
+            </span>
+            <span className="switch-label">
+              新用户权限
+              <em className="switch-state">{openAccess ? '已开启' : '未开启'}</em>
+            </span>
+          </button>
         )}
       </div>
 

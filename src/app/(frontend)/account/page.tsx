@@ -8,7 +8,7 @@ import { ActivityHeatmap } from '@/components/ActivityHeatmap'
 import { BlogNav } from '@/components/BlogNav'
 import { buildActivityHeatmap } from '@/lib/activity-heatmap'
 import { formatBlogDate, formatBlogDateTime } from '@/lib/blog-dates'
-import { getAutoApproveNormalVisitors } from '@/lib/comment-settings'
+import { getAutoApproveNormalVisitors, getOpenNewUserAccess } from '@/lib/comment-settings'
 import { findAccountActivityData } from '@/lib/comments'
 import { readPrivateModeState } from '@/lib/site-settings'
 import config from '@/payload.config'
@@ -46,9 +46,10 @@ export default async function AccountPage() {
     redirect('/login?redirect=%2Faccount')
   }
 
-  const [activity, autoApproveNormalVisitors, privateMode] = await Promise.all([
+  const [activity, autoApproveNormalVisitors, openNewUserAccess, privateMode] = await Promise.all([
     findAccountActivityData(payload, user),
     getAutoApproveNormalVisitors(payload),
+    getOpenNewUserAccess(payload),
     readPrivateModeState(payload),
   ])
   const heatmapData = await buildActivityHeatmap(
@@ -95,11 +96,6 @@ export default async function AccountPage() {
             />
 
             <div className="account-actions">
-              {isStaff && (
-                <Link href="/admin" className="account-pill-btn account-pill-btn--primary">
-                  进入管理后台 ↗
-                </Link>
-              )}
               <LogoutHoldButton />
             </div>
           </div>
@@ -108,6 +104,7 @@ export default async function AccountPage() {
             initialName={user.name?.trim() || ''}
             privateUnlocked={privateMode.unlocked}
             hasPrivatePassword={privateMode.hasPassword}
+            openNewUserAccess={openNewUserAccess}
             isSuperAdmin={user.role === 'super-admin'}
           />
         </section>

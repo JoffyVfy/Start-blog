@@ -34,7 +34,7 @@ export const isStaffUser = (user: unknown): boolean => {
 export const isStaff: Access = ({ req: { user } }) => isStaffUser(user)
 
 export const isAdminAccess = ({ req: { user } }: { req: { user?: unknown } }): boolean =>
-  isStaffUser(user)
+  getUserRole(user) === 'super-admin'
 
 export const isSuperAdminField: FieldAccess = ({ req: { user } }) =>
   getUserRole(user) === 'super-admin'

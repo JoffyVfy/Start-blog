@@ -160,6 +160,33 @@ html[data-color-mode='dark'] .settings-modal-dialog {
   box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
 }
 
+.settings-admin-link {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 0.85rem;
+  border-top: 1px solid var(--blog-border);
+  padding-top: 0.65rem;
+  color: var(--blog-muted);
+  font-size: 0.84rem;
+  font-weight: 550;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.settings-admin-link:hover {
+  color: var(--blog-text);
+}
+
+.settings-admin-arrow {
+  margin-left: auto;
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
 .settings-modal-content {
   padding: 1.25rem 1.5rem 1.6rem;
   overflow-y: auto;
@@ -439,6 +466,15 @@ html[data-color-mode='dark'] .ambient-card-eq.is-playing i {
     width: auto;
     flex: 1;
     justify-content: center;
+  }
+
+  .settings-admin-link {
+    margin-top: 0;
+    width: auto;
+    padding: 0 0.7rem;
+    border-top: none;
+    border-left: 1px solid var(--blog-border);
+    white-space: nowrap;
   }
 
   .settings-modal-content {

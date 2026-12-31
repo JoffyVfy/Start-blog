@@ -216,6 +216,32 @@ export default async function AboutPage() {
             </Link>
           </div>
         </section>
+
+        {/* 更新日志 */}
+        <section className="about-section" aria-labelledby="about-changelog-heading">
+          <div className="about-section-head">
+            <h2 id="about-changelog-heading">更新日志</h2>
+            <span>版本演进记录</span>
+          </div>
+
+          <div className="about-changelog-list">
+            <article className="about-changelog-item">
+              <div className="about-changelog-head">
+                <span className="about-version-pill">v0.001</span>
+                <time className="about-changelog-date" dateTime="2026-12-31">
+                  2026-12-31
+                </time>
+              </div>
+              <ul className="about-changelog-notes">
+                <li>新增 Markdown GFM 表格扩展，写作页、预览与文章详情页支持完整表格渲染。</li>
+                <li>个人中心新增「一键开放新用户权限」开关（超级管理员专用），可一键让新注册用户同时获得发文与评论免审权限。</li>
+                <li>收紧管理后台（/admin）为仅超级管理员可访问，并将后台入口统一移至「设置」面板底部。</li>
+                <li>优化浏览器标签页 Favicon 随系统浅色/深色模式自动切换。</li>
+                <li>修复手机端在非 HTTPS 或反向代理环境下登录后刷新丢失登录状态的问题，加固登录态持久化。</li>
+              </ul>
+            </article>
+          </div>
+        </section>
       </main>
     </>
   )

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import React, { useActionState, useEffect, useRef, useState } from 'react'
 
+import { isGfmTableStart, parseGfmTableAt } from '@/lib/gfm-table'
 import { createHeadingSlugger, findHeadingByHash } from '@/lib/heading-slug'
 import { htmlToMarkdown, markdownToHtml } from '@/lib/markdown-html'
 
@@ -152,6 +153,46 @@ function renderMarkdownPreview(md: string): React.ReactNode {
       i += 1
       continue
     }
+    // GFM Table
+    const tableParsed = parseGfmTableAt(lines, i)
+    if (tableParsed) {
+      const { table, nextIndex } = tableParsed
+      blocks.push(
+        <div key={key++} className="write-pv-table-wrap">
+          <table className="write-pv-table">
+            <thead>
+              <tr>
+                {table.headers.map((header, colIdx) => {
+                  const align = table.alignments[colIdx] ?? undefined
+                  return (
+                    <th key={colIdx} style={align ? { textAlign: align } : undefined}>
+                      {renderInlinePreview(header)}
+                    </th>
+                  )
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row, rowIdx) => (
+                <tr key={rowIdx}>
+                  {row.map((cell, colIdx) => {
+                    const align = table.alignments[colIdx] ?? undefined
+                    return (
+                      <td key={colIdx} style={align ? { textAlign: align } : undefined}>
+                        {renderInlinePreview(cell)}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      )
+      i = nextIndex
+      continue
+    }
+
     if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
       blocks.push(<hr key={key++} className="write-pv-hr" />)
       i += 1
@@ -219,7 +260,8 @@ function renderMarkdownPreview(md: string): React.ReactNode {
     while (
       i < lines.length &&
       lines[i].trim() !== '' &&
-      !/^(```|#{1,4}\s+|>|[-*+]\s+|\d+\.\s+|-{3,}$)/.test(lines[i].trim())
+      !/^(```|#{1,4}\s+|>|[-*+]\s+|\d+\.\s+|-{3,}$)/.test(lines[i].trim()) &&
+      !isGfmTableStart(lines, i)
     ) {
       pLines.push(lines[i].trim())
       i += 1

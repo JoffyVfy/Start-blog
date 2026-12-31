@@ -1128,6 +1128,7 @@ export interface CommentSetting {
    * 开启后，所有普通访客发表评论均直接通过（作者与超级管理员始终默认免审）；关闭后恢复按用户信任等级审核。
    */
   autoApproveNormalVisitors: boolean;
+  openNewUserAccess: boolean;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1292,6 +1293,7 @@ export interface HomeSetting {
  */
 export interface CommentSettingsSelect<T extends boolean = true> {
   autoApproveNormalVisitors?: T;
+  openNewUserAccess?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

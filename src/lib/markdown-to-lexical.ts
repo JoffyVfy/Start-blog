@@ -1,3 +1,5 @@
+import { isGfmTableStart, parseGfmTableAt } from '@/lib/gfm-table'
+
 const VALID_CODE_LANGS = new Set([
   'plaintext',
   'typescript',
@@ -260,6 +262,59 @@ export function convertMarkdownToLexical(rawMarkdown: string): MarkdownImportRes
       continue
     }
 
+    // GFM Table
+    const tableParsed = parseGfmTableAt(lines, i)
+    if (tableParsed) {
+      const { table, nextIndex } = tableParsed
+      const makeCell = (text: string, isHeader: boolean, align: 'left' | 'center' | 'right' | null) => ({
+        type: 'tablecell',
+        version: 1,
+        headerState: isHeader ? 1 : 0,
+        colSpan: 1,
+        rowSpan: 1,
+        backgroundColor: null,
+        width: undefined,
+        children: [
+          {
+            type: 'paragraph',
+            format: align || '',
+            indent: 0,
+            version: 1,
+            direction: 'ltr',
+            textStyle: '',
+            textFormat: 0,
+            children: parseInlineMarkdown(text),
+          },
+        ],
+      })
+
+      const tableRows: Record<string, unknown>[] = [
+        {
+          type: 'tablerow',
+          version: 1,
+          children: table.headers.map((h, colIdx) =>
+            makeCell(h, true, table.alignments[colIdx] ?? null),
+          ),
+        },
+        ...table.rows.map((row) => ({
+          type: 'tablerow',
+          version: 1,
+          children: row.map((cell, colIdx) =>
+            makeCell(cell, false, table.alignments[colIdx] ?? null),
+          ),
+        })),
+      ]
+
+      children.push({
+        type: 'table',
+        version: 1,
+        colWidths: [],
+        children: tableRows,
+      })
+      i = nextIndex
+      continue
+    }
+
     // Horizontal rule
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
       children.push({
@@ -379,7 +434,8 @@ export function convertMarkdownToLexical(rawMarkdown: string): MarkdownImportRes
     while (
       i < lines.length &&
       lines[i].trim() !== '' &&
-      !/^(#{1,6}\s+|```|>|[-*+]\s+|\d+\.\s+|-{3,}$|\*{3,}$)/.test(lines[i].trim())
+      !/^(#{1,6}\s+|```|>|[-*+]\s+|\d+\.\s+|-{3,}$|\*{3,}$)/.test(lines[i].trim()) &&
+      !isGfmTableStart(lines, i)
     ) {
       paraLines.push(lines[i].trim())
       i += 1

@@ -77,11 +77,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const payload = await getPayload({ config })
   const [requestHeaders, cookieStore] = await Promise.all([getHeaders(), getCookies()])
 
-  const [site, baseTheme, footerMenu] = await Promise.all([
+  const [site, baseTheme, footerMenu, authResult] = await Promise.all([
     getSiteSettings(payload),
     getThemeSettings(payload),
     getMenu(payload, 'footer'),
+    payload.auth({ headers: requestHeaders }),
   ])
+  const isSuperAdmin = authResult.user?.role === 'super-admin'
 
   const theme = resolveThemeWithOverride(baseTheme, {
     theme: cookieStore.get(THEME_COOKIE_NAME)?.value,
@@ -185,6 +187,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {!site.faviconUrl && <FaviconThemeSync />}
         <AmbientSoundProvider>
           <SettingsModalProvider
+            isSuperAdmin={isSuperAdmin}
             snapshot={{
               currentTheme: theme.activeTheme,
               currentColorMode: effectiveColorMode,

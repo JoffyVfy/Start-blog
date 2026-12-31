@@ -5,6 +5,7 @@ type LexicalNode = {
   format?: number | string
   listType?: 'bullet' | 'number' | 'check'
   checked?: boolean
+  headerState?: number
   url?: string
   relationTo?: string
   value?: unknown
@@ -102,6 +103,46 @@ export function convertLexicalToMarkdown(lexicalData: unknown): string {
       const code = node.fields.code || ''
       const fenceLang = lang && lang !== 'plaintext' ? lang : ''
       blocks.push(`\`\`\`${fenceLang}\n${code}\n\`\`\``)
+      continue
+    }
+
+    if (node.type === 'table') {
+      const rows = Array.isArray(node.children) ? node.children : []
+      if (rows.length > 0) {
+        const extractedRows = rows.map((row) => {
+          const cells = Array.isArray(row.children) ? row.children : []
+          return cells.map((cell) => {
+            const innerBlocks = Array.isArray(cell.children) ? cell.children : []
+            const firstFormat =
+              innerBlocks[0] && typeof innerBlocks[0].format === 'string'
+                ? innerBlocks[0].format
+                : ''
+            const text = innerBlocks
+              .map((b) => serializeInlineNodes(b.children).replace(/\n+/g, ' ').trim())
+              .filter(Boolean)
+              .join(' ')
+              .replace(/\|/g, '\\|')
+            return { text, format: firstFormat }
+          })
+        })
+        const colCount = Math.max(1, ...extractedRows.map((r) => r.length))
+        const headerRow = extractedRows[0]
+        const padRow = (r: { text: string; format: string }[]) =>
+          Array.from({ length: colCount }, (_, idx) => r[idx]?.text ?? '')
+        const sepRow = Array.from({ length: colCount }, (_, idx) => {
+          const fmt = headerRow[idx]?.format || ''
+          if (fmt === 'center') return ':---:'
+          if (fmt === 'right') return '---:'
+          if (fmt === 'left') return ':---'
+          return '---'
+        })
+        const mdLines = [
+          `| ${padRow(headerRow).join(' | ')} |`,
+          `| ${sepRow.join(' | ')} |`,
+          ...extractedRows.slice(1).map((r) => `| ${padRow(r).join(' | ')} |`),
+        ]
+        blocks.push(mdLines.join('\n'))
+      }
       continue
     }
 

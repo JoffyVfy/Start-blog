@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation.js'
 import { getPayload } from 'payload'
 
 import { setPayloadAuthCookie } from '@/lib/auth-cookie'
+import { getOpenNewUserAccess } from '@/lib/comment-settings'
 import { getSafeInternalRedirect } from '@/lib/safe-redirect'
 import config from '@/payload.config'
 
@@ -50,8 +51,11 @@ export async function registerAction(
     return { error: '该邮箱已被注册，请直接登录。' }
   }
 
+  const openNewUserAccess = await getOpenNewUserAccess(payload)
+
   try {
-    // 强制固定为普通访客（visitor）和需审核等级（normal），绝不接受客户端传入角色
+    // 默认固定为普通访客（visitor）和需审核等级（normal）；
+    // 当超级管理员开启「一键开放新用户权限」后，新注册用户直接获得作者发文与评论免审权限
     await payload.create({
       collection: 'users',
       overrideAccess: true,
@@ -59,8 +63,8 @@ export async function registerAction(
         name,
         email,
         password,
-        role: 'visitor',
-        trustLevel: 'normal',
+        role: openNewUserAccess ? 'author' : 'visitor',
+        trustLevel: openNewUserAccess ? 'trusted' : 'normal',
       },
     })
   } catch {

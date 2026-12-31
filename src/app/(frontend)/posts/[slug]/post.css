@@ -1760,3 +1760,73 @@ html[data-color-mode='dark'] .post-comment-toggle.is-open {
 html[data-motion='off'] .post-engagement-root .post-comments {
   animation: none;
 }
+
+
+/* ── GFM Markdown Tables (responsive, minimal editorial style) ── */
+.post-table-wrap,
+.post-content .lexical-table-container {
+  width: 100%;
+  margin: 1.5rem 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--blog-border);
+  border-radius: 12px;
+  background: var(--blog-panel);
+}
+
+.post-table,
+.post-content .lexical-table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  text-align: left;
+}
+
+.post-table thead th,
+.post-content .lexical-table th {
+  padding: 0.7rem 0.95rem;
+  font-weight: 600;
+  color: var(--blog-text);
+  background: color-mix(in srgb, var(--blog-text) 4.5%, transparent);
+  border-bottom: 1px solid var(--blog-border);
+  white-space: nowrap;
+}
+
+.post-table td,
+.post-content .lexical-table td {
+  padding: 0.65rem 0.95rem;
+  color: var(--blog-text);
+  border-bottom: 1px solid var(--blog-border);
+  vertical-align: top;
+}
+
+.post-table th + th,
+.post-table td + td,
+.post-content .lexical-table th + th,
+.post-content .lexical-table td + td {
+  border-left: 1px solid var(--blog-border);
+}
+
+.post-table tbody tr:last-child td,
+.post-content .lexical-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.post-table tbody tr:hover td,
+.post-content .lexical-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--blog-text) 2.5%, transparent);
+}
+
+.post-table th p,
+.post-table td p,
+.post-content .lexical-table th p,
+.post-content .lexical-table td p {
+  margin: 0;
+}
+
+.post-table code,
+.post-content .lexical-table code {
+  font-size: 0.86em;
+}

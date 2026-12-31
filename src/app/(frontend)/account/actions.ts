@@ -303,6 +303,35 @@ export async function disablePrivateModeAction(): Promise<void> {
   revalidatePath('/account')
 }
 
+export async function toggleOpenNewUserAccessAction(enabled: boolean): Promise<ActionFeedback> {
+  const payload = await getPayload({ config })
+  const requestHeaders = await getHeaders()
+  const { user } = await payload.auth({ headers: requestHeaders })
+
+  if (!user || user.role !== 'super-admin') {
+    return { error: '仅超级管理员可调整新用户开放权限。' }
+  }
+
+  await payload.updateGlobal({
+    slug: 'comment-settings',
+    overrideAccess: true,
+    data: {
+      openNewUserAccess: enabled,
+      autoApproveNormalVisitors: enabled,
+    },
+  })
+
+  revalidatePath('/', 'layout')
+  revalidatePath('/account')
+  revalidatePath('/register')
+  return {
+    success: enabled
+      ? '已开启：新注册用户可直接发文且评论免审直发。'
+      : '已关闭：新注册用户恢复为需审核的普通访客。',
+    nonce: Date.now(),
+  }
+}
+
 export async function markNotificationReadAction(formData: FormData): Promise<void> {
   const rawId = String(formData.get('notificationId') || '').trim()
   const notificationId = /^\d+$/.test(rawId) ? Number(rawId) : null

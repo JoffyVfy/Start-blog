@@ -1,3 +1,5 @@
+import { isGfmTableStart, parseGfmTableAt } from '@/lib/gfm-table'
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -76,6 +78,34 @@ export function markdownToHtml(md: string): string {
       continue
     }
 
+    // GFM Table
+    const tableParsed = parseGfmTableAt(lines, i)
+    if (tableParsed) {
+      const { table, nextIndex } = tableParsed
+      const thHtml = table.headers
+        .map((h, idx) => {
+          const align = table.alignments[idx]
+          const styleAttr = align ? ` style="text-align:${align}"` : ''
+          return `<th${styleAttr}>${inlineMdToHtml(h)}</th>`
+        })
+        .join('')
+      const bodyHtml = table.rows
+        .map((row) => {
+          const tds = row
+            .map((cell, idx) => {
+              const align = table.alignments[idx]
+              const styleAttr = align ? ` style="text-align:${align}"` : ''
+              return `<td${styleAttr}>${inlineMdToHtml(cell)}</td>`
+            })
+            .join('')
+          return `<tr>${tds}</tr>`
+        })
+        .join('')
+      htmlParts.push(`<table><thead><tr>${thHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`)
+      i = nextIndex
+      continue
+    }
+
     if (/^(-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
       htmlParts.push('<hr>')
       i += 1
@@ -129,7 +159,8 @@ export function markdownToHtml(md: string): string {
       lines[i].trim() !== '' &&
       !/^(```|#{1,4}\s+|>|[-*+]\s+|\d+\.\s+|-{3,}$|\*{3,}$|!\[[^\]]*\]\([^)\s]+\)$)/.test(
         lines[i].trim(),
-      )
+      ) &&
+      !isGfmTableStart(lines, i)
     ) {
       pLines.push(lines[i].trim())
       i += 1
@@ -250,6 +281,49 @@ export function htmlToMarkdown(root: HTMLElement): string {
         })
         .filter(Boolean)
       if (items.length) blocks.push(items.join('\n'))
+      continue
+    }
+
+    if (tag === 'table') {
+      flushInline()
+      const trs = Array.from(el.querySelectorAll('tr'))
+      if (trs.length > 0) {
+        const readRowCells = (tr: HTMLTableRowElement) =>
+          Array.from(tr.children)
+            .filter((c) => c.tagName.toLowerCase() === 'th' || c.tagName.toLowerCase() === 'td')
+            .map((cell) => {
+              const cellEl = cell as HTMLElement
+              const rawAlign = (
+                cellEl.style.textAlign ||
+                cellEl.getAttribute('align') ||
+                ''
+              ).toLowerCase()
+              const text = serializeInlineDom(cellEl)
+                .replace(/\n+/g, ' ')
+                .trim()
+                .replace(/\|/g, '\\|')
+              return { text, align: rawAlign }
+            })
+        const headerCells = readRowCells(trs[0])
+        const bodyRows = trs.slice(1).map(readRowCells)
+        const colCount = Math.max(1, headerCells.length, ...bodyRows.map((r) => r.length))
+        const pad = (row: { text: string; align: string }[]) =>
+          Array.from({ length: colCount }, (_, idx) => row[idx]?.text ?? '')
+        const sep = Array.from({ length: colCount }, (_, idx) => {
+          const a = headerCells[idx]?.align || ''
+          if (a === 'center') return ':---:'
+          if (a === 'right') return '---:'
+          if (a === 'left') return ':---'
+          return '---'
+        })
+        blocks.push(
+          [
+            `| ${pad(headerCells).join(' | ')} |`,
+            `| ${sep.join(' | ')} |`,
+            ...bodyRows.map((r) => `| ${pad(r).join(' | ')} |`),
+          ].join('\n'),
+        )
+      }
       continue
     }
 

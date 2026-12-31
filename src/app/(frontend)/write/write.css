@@ -839,3 +839,68 @@ html[data-color-mode='dark'] .write-visual-editor code {
     display: none;
   }
 }
+
+
+/* ── GFM Markdown Tables (Preview & WYSIWYG Visual Editor) ── */
+.write-pv-table-wrap {
+  width: 100%;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--blog-border);
+  border-radius: 12px;
+  background: var(--blog-panel);
+}
+
+.write-pv-table,
+.write-visual-editor table {
+  width: 100%;
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.write-visual-editor table {
+  display: block;
+  overflow-x: auto;
+  margin: 1rem 0;
+  border: 1px solid var(--blog-border);
+  border-radius: 10px;
+}
+
+.write-pv-table th,
+.write-visual-editor th {
+  padding: 0.62rem 0.88rem;
+  font-weight: 600;
+  color: var(--blog-text);
+  background: color-mix(in srgb, var(--blog-text) 4.5%, transparent);
+  border-bottom: 1px solid var(--blog-border);
+  white-space: nowrap;
+}
+
+.write-pv-table td,
+.write-visual-editor td {
+  padding: 0.58rem 0.88rem;
+  color: var(--blog-text);
+  border-bottom: 1px solid var(--blog-border);
+  vertical-align: top;
+}
+
+.write-pv-table th + th,
+.write-pv-table td + td,
+.write-visual-editor th + th,
+.write-visual-editor td + td {
+  border-left: 1px solid var(--blog-border);
+}
+
+.write-pv-table tbody tr:last-child td,
+.write-visual-editor tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.write-pv-table tbody tr:hover td,
+.write-visual-editor tbody tr:hover td {
+  background: color-mix(in srgb, var(--blog-text) 2.5%, transparent);
+}
