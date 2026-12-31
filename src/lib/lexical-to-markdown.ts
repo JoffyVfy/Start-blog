@@ -1,3 +1,9 @@
+import {
+  applyImageLayoutToUrl,
+  clampImageWidth,
+  normalizeImageAlign,
+} from '@/lib/image-layout'
+
 type LexicalNode = {
   type?: string
   tag?: string
@@ -14,6 +20,9 @@ type LexicalNode = {
     blockType?: string
     language?: string
     code?: string
+    align?: string
+    width?: number | string
+    caption?: string
   }
   children?: LexicalNode[]
 }
@@ -159,8 +168,14 @@ export function convertLexicalToMarkdown(lexicalData: unknown): string {
           mediaObj.id && !rawUrl.includes('mid=')
             ? `${rawUrl}${rawUrl.includes('?') ? '&' : '?'}mid=${mediaObj.id}`
             : rawUrl
-        const alt = (mediaObj.alt || '图片').replace(/[\[\]]/g, '')
-        blocks.push(`![${alt}](${urlWithMid})`)
+        const align = normalizeImageAlign(
+          node.fields?.align ?? (typeof node.format === 'string' ? node.format : undefined),
+        )
+        const width =
+          node.fields?.width !== undefined ? clampImageWidth(node.fields.width) : null
+        const finalUrl = applyImageLayoutToUrl(urlWithMid, { align, width })
+        const alt = ((node.fields?.caption || mediaObj.alt || '图片').trim()).replace(/[\[\]]/g, '')
+        blocks.push(`![${alt}](${finalUrl})`)
       }
       continue
     }

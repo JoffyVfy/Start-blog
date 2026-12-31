@@ -5,7 +5,15 @@ import React, { useActionState, useEffect, useRef, useState } from 'react'
 
 import { isGfmTableStart, parseGfmTableAt } from '@/lib/gfm-table'
 import { createHeadingSlugger, findHeadingByHash } from '@/lib/heading-slug'
+import {
+  clampImageWidth,
+  normalizeImageAlign,
+  parseImageLayoutFromUrl,
+  type ImageAlign,
+} from '@/lib/image-layout'
 import { htmlToMarkdown, markdownToHtml } from '@/lib/markdown-html'
+
+import { ImageCropModal, type ImageEditApplyPayload } from './ImageCropModal'
 
 import {
   createCategoryFromWriteAction,
@@ -142,12 +150,17 @@ function renderMarkdownPreview(md: string): React.ReactNode {
     }
     const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/)
     if (imgMatch) {
-      const [, alt, src] = imgMatch
+      const [, alt, rawSrc] = imgMatch
+      const layout = parseImageLayoutFromUrl(rawSrc)
       blocks.push(
-        <figure key={key++} className="write-pv-figure">
+        <figure
+          key={key++}
+          className={`write-pv-figure is-align-${layout.align}${layout.width !== null ? ' has-custom-width' : ''}`}
+          style={layout.width !== null ? { width: `${layout.width}%` } : undefined}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={alt || '图片'} loading="lazy" />
-          {alt && <figcaption>{alt}</figcaption>}
+          <img src={layout.cleanUrl} alt={alt || '图片'} loading="lazy" />
+          {alt && alt !== '图片' && <figcaption>{alt}</figcaption>}
         </figure>,
       )
       i += 1
@@ -311,10 +324,38 @@ export function WriteWorkspace({
   const [hydrated, setHydrated] = useState(false)
   const [intent, setIntent] = useState<'draft' | 'published'>('published')
   const [uploadingImg, setUploadingImg] = useState(false)
+  const [mobileCatOpen, setMobileCatOpen] = useState(false)
+  const [mobileTagOpen, setMobileTagOpen] = useState(false)
+  const [selectedImgState, setSelectedImgState] = useState<{
+    src: string
+    alt: string
+    align: ImageAlign
+    width: number | null
+  } | null>(null)
+  const [imgBox, setImgBox] = useState<{
+    top: number
+    left: number
+    width: number
+    height: number
+    stageWidth: number
+  } | null>(null)
+  const [resizingPct, setResizingPct] = useState<number | null>(null)
+  const [cropOpen, setCropOpen] = useState(false)
+  const [croppingBusy, setCroppingBusy] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
   const editorRef = useRef<HTMLTextAreaElement>(null)
   const visualRef = useRef<HTMLDivElement>(null)
+  const visualStageRef = useRef<HTMLDivElement>(null)
+  const selectedImgElRef = useRef<HTMLImageElement | null>(null)
+  const lastImgTapRef = useRef<{ img: HTMLImageElement; time: number } | null>(null)
+  const resizeDragRef = useRef<{
+    side: 'left' | 'right' | 'br'
+    startX: number
+    startImgWidth: number
+    editorWidth: number
+    align: ImageAlign
+  } | null>(null)
   const visualSyncedMdRef = useRef<string>(initialEdit?.markdown ?? '')
 
   const [state, formAction, isPending] = useActionState<WritePublishState, FormData>(
@@ -381,6 +422,61 @@ export function WriteWorkspace({
     }
   }, [mode, hydrated, markdown])
 
+  const measureSelectedImage = () => {
+    const img = selectedImgElRef.current
+    const stage = visualStageRef.current
+    if (!img || !stage || !visualRef.current?.contains(img)) {
+      setImgBox(null)
+      return
+    }
+    const imgRect = img.getBoundingClientRect()
+    const stageRect = stage.getBoundingClientRect()
+    setImgBox({
+      top: imgRect.top - stageRect.top,
+      left: imgRect.left - stageRect.left,
+      width: imgRect.width,
+      height: imgRect.height,
+      stageWidth: stageRect.width,
+    })
+  }
+
+  useEffect(() => {
+    if (!selectedImgState) return
+    const onResize = () => measureSelectedImage()
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (cropOpen) return
+      const activeTag = document.activeElement?.tagName.toLowerCase()
+      if (activeTag === 'input' || activeTag === 'textarea') return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        clearSelectedImage()
+      } else if (e.key === 'Delete' || e.key === 'Backspace') {
+        // 仅当选区不在文字里（光标未聚焦正文输入）或直接按 Delete 时删除图片
+        const sel = window.getSelection()
+        if (!sel || sel.isCollapsed || sel.toString() === '') {
+          e.preventDefault()
+          deleteSelectedImage()
+        }
+      }
+    }
+    window.addEventListener('resize', onResize)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [selectedImgState, cropOpen])
+
+  const clearSelectedImage = () => {
+    if (selectedImgElRef.current) {
+      selectedImgElRef.current.classList.remove('is-img-selected')
+      selectedImgElRef.current = null
+    }
+    setSelectedImgState(null)
+    setImgBox(null)
+    setResizingPct(null)
+  }
+
   const syncVisualToMarkdown = () => {
     const el = visualRef.current
     if (!el) return
@@ -390,10 +486,228 @@ export function WriteWorkspace({
   }
 
   const handleModeSwitch = (nextMode: 'visual' | 'markdown' | 'preview') => {
+    clearSelectedImage()
     if (mode === 'visual') {
       syncVisualToMarkdown()
     }
     setMode(nextMode)
+  }
+
+  const selectVisualImage = (img: HTMLImageElement) => {
+    if (selectedImgElRef.current && selectedImgElRef.current !== img) {
+      selectedImgElRef.current.classList.remove('is-img-selected')
+    }
+    img.classList.add('is-img-selected')
+    selectedImgElRef.current = img
+    const rawSrc = img.getAttribute('src') || ''
+    const parsed = parseImageLayoutFromUrl(rawSrc)
+    const align = normalizeImageAlign(img.getAttribute('data-align') || parsed.align)
+    const width = img.hasAttribute('data-width')
+      ? clampImageWidth(img.getAttribute('data-width'))
+      : parsed.width
+    setSelectedImgState({
+      src: parsed.cleanUrl,
+      alt: img.getAttribute('alt') || '图片',
+      align,
+      width,
+    })
+    window.requestAnimationFrame(() => measureSelectedImage())
+  }
+
+  const handleVisualClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target
+    if (target instanceof HTMLImageElement && visualRef.current?.contains(target)) {
+      e.stopPropagation()
+      const now = Date.now()
+      const prev = lastImgTapRef.current
+      selectVisualImage(target)
+      if (prev && prev.img === target && now - prev.time < 340) {
+        lastImgTapRef.current = null
+        setCropOpen(true)
+      } else {
+        lastImgTapRef.current = { img: target, time: now }
+      }
+      return
+    }
+    lastImgTapRef.current = null
+    if (selectedImgElRef.current) {
+      clearSelectedImage()
+    }
+  }
+
+  const updateSelectedImageLayout = (patch: { align?: ImageAlign; width?: number | null }) => {
+    const img = selectedImgElRef.current
+    if (!img || !visualRef.current?.contains(img)) {
+      clearSelectedImage()
+      return
+    }
+    const nextAlign = patch.align ?? selectedImgState?.align ?? 'center'
+    const nextWidth =
+      patch.width !== undefined ? clampImageWidth(patch.width) : (selectedImgState?.width ?? null)
+    img.setAttribute('data-align', nextAlign)
+    if (nextWidth !== null) {
+      img.setAttribute('data-width', String(nextWidth))
+      img.style.width = `${nextWidth}%`
+    } else {
+      img.removeAttribute('data-width')
+      img.style.removeProperty('width')
+    }
+    setSelectedImgState((prev) =>
+      prev ? { ...prev, align: nextAlign, width: nextWidth } : prev,
+    )
+    window.requestAnimationFrame(() => measureSelectedImage())
+    syncVisualToMarkdown()
+  }
+
+  const handleResizeHandleDown = (
+    side: 'left' | 'right' | 'br',
+    e: React.PointerEvent<HTMLSpanElement>,
+  ) => {
+    const img = selectedImgElRef.current
+    const editor = visualRef.current
+    if (!img || !editor || !editor.contains(img)) return
+    e.preventDefault()
+    e.stopPropagation()
+    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+    const imgRect = img.getBoundingClientRect()
+    const editorRect = editor.getBoundingClientRect()
+    if (!editorRect.width) return
+    resizeDragRef.current = {
+      side,
+      startX: e.clientX,
+      startImgWidth: imgRect.width,
+      editorWidth: editorRect.width,
+      align: selectedImgState?.align ?? 'center',
+    }
+    setResizingPct(clampImageWidth((imgRect.width / editorRect.width) * 100) ?? 100)
+  }
+
+  const handleResizeHandleMove = (e: React.PointerEvent<HTMLSpanElement>) => {
+    const drag = resizeDragRef.current
+    const img = selectedImgElRef.current
+    if (!drag || !img) return
+    e.preventDefault()
+    const dx = e.clientX - drag.startX
+    let deltaW = dx
+    if (drag.side === 'left') {
+      deltaW = drag.align === 'center' ? -dx * 2 : -dx
+    } else {
+      deltaW = drag.align === 'center' ? dx * 2 : dx
+    }
+    const nextPct = clampImageWidth(((drag.startImgWidth + deltaW) / drag.editorWidth) * 100)
+    if (nextPct === null) return
+    img.setAttribute('data-width', String(nextPct))
+    img.style.width = `${nextPct}%`
+    setResizingPct(nextPct)
+    setSelectedImgState((prev) => (prev ? { ...prev, width: nextPct } : prev))
+    measureSelectedImage()
+  }
+
+  const handleResizeHandleUp = () => {
+    if (!resizeDragRef.current) return
+    resizeDragRef.current = null
+    setResizingPct(null)
+    measureSelectedImage()
+    syncVisualToMarkdown()
+  }
+
+  const moveSelectedImage = (direction: 'up' | 'down') => {
+    const root = visualRef.current
+    const img = selectedImgElRef.current
+    if (!root || !img || !root.contains(img)) {
+      clearSelectedImage()
+      return
+    }
+    let block: HTMLElement | null = img
+    while (block && block.parentElement && block.parentElement !== root) {
+      block = block.parentElement
+    }
+    if (!block || block.parentElement !== root) return
+
+    if (direction === 'up') {
+      const prev = block.previousElementSibling
+      if (!prev) return
+      root.insertBefore(block, prev)
+    } else {
+      const next = block.nextElementSibling
+      if (!next) return
+      root.insertBefore(next, block)
+    }
+    img.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    window.requestAnimationFrame(() => measureSelectedImage())
+    syncVisualToMarkdown()
+  }
+
+  const deleteSelectedImage = () => {
+    const root = visualRef.current
+    const img = selectedImgElRef.current
+    if (!root || !img || !root.contains(img)) {
+      clearSelectedImage()
+      return
+    }
+    const parent = img.parentElement
+    img.remove()
+    if (
+      parent &&
+      parent !== root &&
+      parent.tagName.toLowerCase() === 'p' &&
+      !parent.textContent?.trim() &&
+      !parent.querySelector('img')
+    ) {
+      parent.remove()
+    }
+    clearSelectedImage()
+    syncVisualToMarkdown()
+  }
+
+  const handleApplyImageEdit = async ({ caption, file }: ImageEditApplyPayload) => {
+    const img = selectedImgElRef.current
+    if (!img || !visualRef.current?.contains(img)) {
+      setCropOpen(false)
+      clearSelectedImage()
+      return
+    }
+    const nextAlt = caption || '图片'
+    if (!file) {
+      img.setAttribute('alt', nextAlt)
+      setSelectedImgState((prev) => (prev ? { ...prev, alt: nextAlt } : prev))
+      setCropOpen(false)
+      syncVisualToMarkdown()
+      return
+    }
+    setCroppingBusy(true)
+    setTaxonomyMsg(null)
+    try {
+      const fd = new FormData()
+      fd.append('file', file)
+      const res = await fetch('/api/write-media', {
+        method: 'POST',
+        body: fd,
+      })
+      const data = (await res.json()) as { url?: string; alt?: string; error?: string }
+      if (!res.ok || !data.url) {
+        setTaxonomyMsg(data.error || '裁剪图片上传失败，请重试。')
+        return
+      }
+      img.setAttribute('src', data.url)
+      img.setAttribute('alt', nextAlt)
+      setSelectedImgState((prev) =>
+        prev
+          ? {
+              ...prev,
+              src: data.url!,
+              alt: nextAlt,
+            }
+          : prev,
+      )
+      setCropOpen(false)
+      window.requestAnimationFrame(() => measureSelectedImage())
+      syncVisualToMarkdown()
+    } catch {
+      setTaxonomyMsg('裁剪图片上传失败，请检查网络连接。')
+    } finally {
+      setCroppingBusy(false)
+    }
   }
 
   const execVisualCommand = (cmd: string, value?: string) => {
@@ -484,7 +798,7 @@ export function WriteWorkspace({
         document.execCommand(
           'insertHTML',
           false,
-          `<p><img src="${safeSrc}" alt="${safeAlt}"></p><p><br></p>`,
+          `<p data-img-block="1"><img src="${safeSrc}" alt="${safeAlt}" data-align="center"></p><p><br></p>`,
         )
         syncVisualToMarkdown()
       } else {
@@ -612,6 +926,8 @@ export function WriteWorkspace({
   }
 
   const wordCount = markdown.replace(/\s+/g, '').length
+  const currentCategoryName =
+    categories.find((c) => String(c.id) === categoryId)?.name || '未分类'
 
   return (
     <form action={formAction} className="write-studio">
@@ -747,8 +1063,47 @@ export function WriteWorkspace({
         </div>
       )}
 
+      {/* Mobile Compact Collapsible Bar (<=760px only) */}
+      <div className="write-mobile-meta-bar" aria-label="文章分类与标签快捷栏">
+        <button
+          type="button"
+          className={`write-mobile-pill${mobileCatOpen ? ' is-open' : ''}`}
+          aria-expanded={mobileCatOpen}
+          onClick={() => {
+            setMobileCatOpen((prev) => !prev)
+            setMobileTagOpen(false)
+          }}
+        >
+          <span className="write-mobile-pill-k">分类</span>
+          <span className="write-mobile-pill-v">{currentCategoryName}</span>
+          <span className="write-mobile-pill-caret" aria-hidden="true">
+            ▾
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={`write-mobile-pill${mobileTagOpen ? ' is-open' : ''}${selectedTags.length > 0 ? ' has-value' : ''}`}
+          aria-expanded={mobileTagOpen}
+          onClick={() => {
+            setMobileTagOpen((prev) => !prev)
+            setMobileCatOpen(false)
+          }}
+        >
+          <span className="write-mobile-pill-k">标签</span>
+          <span className="write-mobile-pill-v">
+            {selectedTags.length > 0 ? `已选 ${selectedTags.length}` : '未选'}
+          </span>
+          <span className="write-mobile-pill-caret" aria-hidden="true">
+            ▾
+          </span>
+        </button>
+
+        <span className="write-mobile-word-pill">{wordCount} 字</span>
+      </div>
+
       {/* Meta Settings Strip */}
-      <div className="write-meta-strip">
+      <div className={`write-meta-strip${mobileCatOpen ? ' is-mobile-open' : ''}`}>
         <label className="write-meta-select">
           <span>分类</span>
           <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
@@ -835,7 +1190,10 @@ export function WriteWorkspace({
         </p>
       )}
 
-      <div className="write-tags-strip" aria-label="选择标签">
+      <div
+        className={`write-tags-strip${mobileTagOpen ? ' is-mobile-open' : ''}`}
+        aria-label="选择标签"
+      >
         <span className="write-tags-label">标签</span>
         <div className="write-tags-list">
           {tags.map((tag) => {
@@ -959,17 +1317,165 @@ export function WriteWorkspace({
         )}
 
         {mode === 'visual' ? (
-          <div key="mode-visual">
+          <div key="mode-visual" ref={visualStageRef} className="write-visual-stage">
             <input type="hidden" name="markdown" value={markdown} />
             <div
               ref={visualRef}
               contentEditable
               suppressContentEditableWarning
               className="write-visual-editor"
-              data-placeholder="在这里直接写文章，像在 Word 或飞书一样点击上方按钮排版，也支持直接从网页/文档复制粘贴、或 Ctrl+V 粘贴图片…"
-              onInput={syncVisualToMarkdown}
+              data-placeholder="在这里直接写文章，像在 Word 或飞书一样点击上方按钮排版，也支持直接从网页/文档复制粘贴、或 Ctrl+V 粘贴图片（点击图片可直接拖动边角缩放、调整位置、裁剪或删除）…"
+              onInput={() => {
+                syncVisualToMarkdown()
+                if (selectedImgElRef.current) measureSelectedImage()
+              }}
               onPaste={handleVisualPaste}
+              onClick={handleVisualClick}
             />
+
+            {selectedImgState && imgBox && (
+              <>
+                {/* 选中图片高亮框 + 左右/右下直接拖拽缩放手柄（Notion / WPS 风格） */}
+                <div
+                  className="write-img-overlay-frame"
+                  style={{
+                    top: imgBox.top,
+                    left: imgBox.left,
+                    width: imgBox.width,
+                    height: imgBox.height,
+                  }}
+                >
+                  <span
+                    className="write-img-resize-pill is-left"
+                    title="左右拖动缩放图片"
+                    onPointerDown={(e) => handleResizeHandleDown('left', e)}
+                    onPointerMove={handleResizeHandleMove}
+                    onPointerUp={handleResizeHandleUp}
+                    onPointerCancel={handleResizeHandleUp}
+                  />
+                  <span
+                    className="write-img-resize-pill is-right"
+                    title="左右拖动缩放图片"
+                    onPointerDown={(e) => handleResizeHandleDown('right', e)}
+                    onPointerMove={handleResizeHandleMove}
+                    onPointerUp={handleResizeHandleUp}
+                    onPointerCancel={handleResizeHandleUp}
+                  />
+                  <span
+                    className="write-img-resize-corner is-br"
+                    title="拖动右下角缩放图片"
+                    onPointerDown={(e) => handleResizeHandleDown('br', e)}
+                    onPointerMove={handleResizeHandleMove}
+                    onPointerUp={handleResizeHandleUp}
+                    onPointerCancel={handleResizeHandleUp}
+                  />
+                  {(resizingPct !== null || selectedImgState.width !== null) && (
+                    <span className="write-img-size-badge">
+                      {resizingPct ?? selectedImgState.width}%
+                    </span>
+                  )}
+                </div>
+
+                {/* 极简单行悬浮条（电脑与手机端统一：单击快调对齐/宽幅，双击图片或点编辑进入弹窗） */}
+                <div
+                  className="write-img-float-bar"
+                  role="toolbar"
+                  aria-label="图片快捷操作"
+                  style={{
+                    top: Math.max(0, imgBox.top - 44),
+                    left: Math.min(
+                      Math.max(
+                        Math.min(185, imgBox.stageWidth / 2),
+                        imgBox.left + imgBox.width / 2,
+                      ),
+                      Math.max(
+                        Math.min(185, imgBox.stageWidth / 2),
+                        imgBox.stageWidth - Math.min(185, imgBox.stageWidth / 2),
+                      ),
+                    ),
+                  }}
+                  onMouseDown={(e) => e.preventDefault()}
+                >
+                  <button
+                    type="button"
+                    className={selectedImgState.align === 'left' ? 'is-active' : ''}
+                    title="居左"
+                    onClick={() => updateSelectedImageLayout({ align: 'left' })}
+                  >
+                    左
+                  </button>
+                  <button
+                    type="button"
+                    className={selectedImgState.align === 'center' ? 'is-active' : ''}
+                    title="居中"
+                    onClick={() => updateSelectedImageLayout({ align: 'center' })}
+                  >
+                    中
+                  </button>
+                  <button
+                    type="button"
+                    className={selectedImgState.align === 'right' ? 'is-active' : ''}
+                    title="居右"
+                    onClick={() => updateSelectedImageLayout({ align: 'right' })}
+                  >
+                    右
+                  </button>
+
+                  <span className="write-img-float-sep" aria-hidden="true" />
+
+                  <button
+                    type="button"
+                    className={selectedImgState.width === null ? 'is-active' : ''}
+                    title="恢复图片原始像素大小"
+                    onClick={() => updateSelectedImageLayout({ width: null })}
+                  >
+                    原图
+                  </button>
+                  <button
+                    type="button"
+                    className={selectedImgState.width === 50 ? 'is-active' : ''}
+                    title="占正文宽度 50%"
+                    onClick={() => updateSelectedImageLayout({ width: 50 })}
+                  >
+                    50%
+                  </button>
+                  <button
+                    type="button"
+                    className={selectedImgState.width === 75 ? 'is-active' : ''}
+                    title="占正文宽度 75%"
+                    onClick={() => updateSelectedImageLayout({ width: 75 })}
+                  >
+                    75%
+                  </button>
+                  <button
+                    type="button"
+                    className={selectedImgState.width === 100 ? 'is-active' : ''}
+                    title="铺满正文宽度 100%"
+                    onClick={() => updateSelectedImageLayout({ width: 100 })}
+                  >
+                    100%
+                  </button>
+
+                  <span className="write-img-float-sep" aria-hidden="true" />
+
+                  <button
+                    type="button"
+                    title="裁剪、旋转、图注与移位（也可直接双击图片打开）"
+                    onClick={() => setCropOpen(true)}
+                  >
+                    编辑
+                  </button>
+                  <button
+                    type="button"
+                    className="is-danger"
+                    title="删除图片"
+                    onClick={deleteSelectedImage}
+                  >
+                    删除
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         ) : mode === 'markdown' ? (
           <textarea
@@ -992,6 +1498,17 @@ export function WriteWorkspace({
           </div>
         )}
       </div>
+
+      {cropOpen && selectedImgState && (
+        <ImageCropModal
+          src={selectedImgState.src}
+          alt={selectedImgState.alt}
+          busy={croppingBusy}
+          onCancel={() => setCropOpen(false)}
+          onMove={moveSelectedImage}
+          onApply={handleApplyImageEdit}
+        />
+      )}
     </form>
   )
 }

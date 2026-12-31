@@ -1,4 +1,5 @@
 import { isGfmTableStart, parseGfmTableAt } from '@/lib/gfm-table'
+import { DEFAULT_IMAGE_ALIGN, parseImageLayoutFromUrl } from '@/lib/image-layout'
 
 const VALID_CODE_LANGS = new Set([
   'plaintext',
@@ -221,15 +222,25 @@ export function convertMarkdownToLexical(rawMarkdown: string): MarkdownImportRes
     const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/)
     if (imgMatch) {
       const [, altText, rawUrl] = imgMatch
-      const midMatch = rawUrl.match(/[?&]mid=(\d+)/)
+      const { cleanUrl, align, width } = parseImageLayoutFromUrl(rawUrl)
+      const midMatch = cleanUrl.match(/[?&]mid=(\d+)/)
       if (midMatch) {
+        const cleanCaption = altText.trim()
+        const hasCaption = Boolean(cleanCaption && cleanCaption !== '图片')
+        const hasCustomLayout = align !== DEFAULT_IMAGE_ALIGN || width !== null || hasCaption
         children.push({
           type: 'upload',
           version: 3,
-          format: '',
+          format: align === 'center' ? '' : align,
           relationTo: 'media',
           value: Number(midMatch[1]),
-          fields: null,
+          fields: hasCustomLayout
+            ? {
+                align,
+                ...(width !== null ? { width } : {}),
+                ...(hasCaption ? { caption: cleanCaption } : {}),
+              }
+            : null,
         })
         i += 1
         continue

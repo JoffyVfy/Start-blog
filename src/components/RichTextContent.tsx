@@ -6,6 +6,8 @@ import {
 } from '@payloadcms/richtext-lexical/react'
 import React from 'react'
 
+import { clampImageWidth, normalizeImageAlign } from '@/lib/image-layout'
+
 type CodeBlockProps = {
   blockType: 'code'
   language?: string | null
@@ -34,6 +36,43 @@ const LANG_LABELS: Record<string, string> = {
 
 const jsxConverters: JSXConvertersFunction<NodeTypes> = ({ defaultConverters }) => ({
   ...defaultConverters,
+  upload: ({ node }) => {
+    const uploadNode = node as {
+      format?: string | number
+      value?: unknown
+      fields?: { align?: string; width?: number | string; caption?: string } | null
+    }
+    const media =
+      uploadNode.value && typeof uploadNode.value === 'object'
+        ? (uploadNode.value as { url?: string; filename?: string; alt?: string })
+        : null
+    const src =
+      media?.url ||
+      (media?.filename ? `/api/media/file/${encodeURIComponent(media.filename)}` : '')
+    if (!src) return null
+
+    const align = normalizeImageAlign(
+      uploadNode.fields?.align ?? (typeof uploadNode.format === 'string' ? uploadNode.format : undefined),
+    )
+    const width =
+      uploadNode.fields?.width !== undefined ? clampImageWidth(uploadNode.fields.width) : null
+    const caption = uploadNode.fields?.caption?.trim() || ''
+    const alt = caption || media?.alt?.trim() || '图片'
+    const showCaption = Boolean(
+      caption || (alt && alt !== '图片' && !/\.(png|jpe?g|webp|gif|svg)$/i.test(alt)),
+    )
+
+    return (
+      <figure
+        className={`post-upload-figure is-align-${align}${width !== null ? ' has-custom-width' : ''}`}
+        style={width !== null ? { width: `${width}%` } : undefined}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={alt} loading="lazy" />
+        {showCaption && <figcaption>{alt}</figcaption>}
+      </figure>
+    )
+  },
   table: ({ node, nodesToJSX }) => {
     const rawRows = Array.isArray((node as { children?: unknown[] }).children)
       ? ((node as { children: Array<{ children?: Array<{ headerState?: number }> }> }).children)

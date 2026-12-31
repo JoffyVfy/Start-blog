@@ -227,6 +227,20 @@ export default async function AboutPage() {
           <div className="about-changelog-list">
             <article className="about-changelog-item">
               <div className="about-changelog-head">
+                <span className="about-version-pill">v0.0.2</span>
+                <time className="about-changelog-date" dateTime="2027-01-01">
+                  2027-01-01
+                </time>
+              </div>
+              <ul className="about-changelog-notes">
+                <li>写作页升级图片可视化编辑：单击图片弹出全端统一单行悬浮胶囊，支持直接拖拽边角无级缩放、对齐（左/中/右）、宽幅快捷切换与删除。</li>
+                <li>新增双击图片（或点击「编辑」）打开统一毛玻璃风格图片编辑弹窗，集成自由拉框裁剪、比例切换、90° 旋转、水平翻转、图注编辑与段落上下移位，预览与文章详情页完整同步。</li>
+                <li>优化手机端写作页布局：分类栏与标签栏默认压缩为同一行紧凑折叠胶囊，点击再展开选择或新建，大幅释放移动端正文写作空间。</li>
+              </ul>
+            </article>
+
+            <article className="about-changelog-item">
+              <div className="about-changelog-head">
                 <span className="about-version-pill">v0.001</span>
                 <time className="about-changelog-date" dateTime="2026-12-31">
                   2026-12-31

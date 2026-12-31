@@ -1,4 +1,10 @@
 import { isGfmTableStart, parseGfmTableAt } from '@/lib/gfm-table'
+import {
+  applyImageLayoutToUrl,
+  clampImageWidth,
+  normalizeImageAlign,
+  parseImageLayoutFromUrl,
+} from '@/lib/image-layout'
 
 function escapeHtml(text: string): string {
   return text
@@ -73,7 +79,12 @@ export function markdownToHtml(md: string): string {
     const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/)
     if (imgMatch) {
       const [, alt, src] = imgMatch
-      htmlParts.push(`<p><img src="${escapeHtml(src)}" alt="${escapeHtml(alt || '图片')}"></p>`)
+      const layout = parseImageLayoutFromUrl(src)
+      const widthAttr = layout.width !== null ? ` data-width="${layout.width}"` : ''
+      const widthStyle = layout.width !== null ? ` style="width:${layout.width}%"` : ''
+      htmlParts.push(
+        `<p data-img-block="1"><img src="${escapeHtml(layout.cleanUrl)}" alt="${escapeHtml(alt || '图片')}" data-align="${layout.align}"${widthAttr}${widthStyle}></p>`,
+      )
       i += 1
       continue
     }
@@ -181,9 +192,16 @@ function serializeInlineDom(node: Node): string {
 
   if (tag === 'br') return '\n'
   if (tag === 'img') {
-    const src = el.getAttribute('src') || ''
+    const rawSrc = el.getAttribute('src') || ''
+    if (!rawSrc) return ''
     const alt = (el.getAttribute('alt') || '图片').replace(/[\[\]]/g, '')
-    return src ? `![${alt}](${src})` : ''
+    const parsed = parseImageLayoutFromUrl(rawSrc)
+    const alignAttr = el.getAttribute('data-align')
+    const hasWidthAttr = el.hasAttribute('data-width')
+    const align = alignAttr ? normalizeImageAlign(alignAttr) : parsed.align
+    const width = hasWidthAttr ? clampImageWidth(el.getAttribute('data-width')) : parsed.width
+    const finalUrl = applyImageLayoutToUrl(parsed.cleanUrl, { align, width })
+    return `![${alt}](${finalUrl})`
   }
 
   const inner = Array.from(el.childNodes).map(serializeInlineDom).join('')
